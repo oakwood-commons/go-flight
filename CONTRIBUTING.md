@@ -11,20 +11,20 @@ See our [Code of Conduct](CODE_OF_CONDUCT.md).
 ### Developer Certificate of Origin (DCO) & Commit Signing
 
 All commits must be:
-1. **GPG/SSH signed** (`-S`) — verifies commit author identity
-2. **DCO signed-off** (`-s`) — certifies you have the right to submit the contribution under the project's license per the [Developer Certificate of Origin](https://developercertificate.org/)
+1. **GPG/SSH signed** (`-S`) -- verifies commit author identity
+2. **DCO signed-off** (`-s`) -- certifies you have the right to submit the contribution under the project's license per the [Developer Certificate of Origin](https://developercertificate.org/)
 
 Sign commits with both `-s` and `-S`:
 
-```bash
+~~~bash
 git commit -s -S -m "feat: add new feature"
-```
+~~~
 
 If you forget, amend the last commit:
 
-```bash
+~~~bash
 git commit --amend -s -S --no-edit
-```
+~~~
 
 ### Getting Help and Support Expectations
 
@@ -38,13 +38,14 @@ For questions and discussions, use [GitHub Discussions](https://github.com/oakwo
 
 ### Prerequisites
 
-- Go 1.26+
+- Go 1.27.5+
+- [scafctl](https://github.com/oakwood-commons/scafctl)
 - golangci-lint
 - Git
 
 ### Setup
 
-```bash
+~~~bash
 # Clone the repository
 git clone https://github.com/oakwood-commons/go-flight.git
 cd go-flight
@@ -53,21 +54,21 @@ cd go-flight
 go mod download
 
 # Run tests
-go test ./...
+scafctl run action test
 
 # Run linter
-task lint
-```
+scafctl run action lint
+~~~
 
 ## Development Workflow
 
 ### 1. Create a Branch
 
-```bash
+~~~bash
 git checkout -b feat/my-feature
 # or
 git checkout -b fix/my-bugfix
-```
+~~~
 
 ### 2. Make Changes
 
@@ -75,39 +76,49 @@ Follow the coding standards below.
 
 ### 3. Test Your Changes
 
-```bash
-# Run all tests
-go test ./...
+~~~bash
+# Run all tests with race detection
+scafctl run action test
 
-# Run specific package tests
+# Run specific package tests directly
 go test ./flightgroup/...
 go test ./cache/...
 
 # Run integration tests
-go test ./tests/integration/... -v
+scafctl run action integration
 
-# Run with coverage
-go test -coverprofile=coverage.out ./...
-go tool cover -html=coverage.out
-```
+# Run with coverage into cover/cover.out
+scafctl run action test-cover
+go tool cover -html=cover/cover.out
+~~~
 
-### 4. Lint Your Code
+### 4. Format, Lint, and Validate
 
-```bash
-task lint
-```
+~~~bash
+# Check formatting (gofmt -s)
+scafctl run action format-check
+
+# Run linter
+scafctl run action lint
+
+# Validate actions.yaml
+scafctl validate -f actions.yaml
+
+# Or run the full local CI pipeline in one command
+scafctl run action ci
+~~~
 
 ### 5. Commit with Conventional Commits
 
-```bash
+~~~bash
 # Format: <type>(<scope>): <description>
 
-git commit -m "feat(cache): add TTL support"
-git commit -m "fix(flightgroup): handle nil pointer in leader election"
-git commit -m "docs: update README with new examples"
-git commit -m "test(cache): add concurrent access tests"
-git commit -m "refactor(flightgroup): simplify callback handling"
-```
+git commit -s -S -m "feat(cache): add TTL support"
+git commit -s -S -m "fix(flightgroup): handle nil pointer in leader election"
+git commit -s -S -m "docs: update README with new examples"
+git commit -s -S -m "test(cache): add concurrent access tests"
+git commit -s -S -m "refactor(flightgroup): simplify callback handling"
+~~~
 
 **Types:**
 - `feat`: New feature
@@ -116,13 +127,14 @@ git commit -m "refactor(flightgroup): simplify callback handling"
 - `test`: Tests
 - `refactor`: Code refactoring
 - `perf`: Performance improvement
+- `ci`: CI/CD configuration
 - `chore`: Maintenance tasks
 
 ### 6. Push and Create PR
 
-```bash
+~~~bash
 git push origin feat/my-feature
-```
+~~~
 
 Then create a Pull Request on GitHub.
 
@@ -130,7 +142,7 @@ Then create a Pull Request on GitHub.
 
 ### Error Handling
 
-```go
+~~~go
 // Good: Wrap errors with context
 if err != nil {
     return fmt.Errorf("failed to load config: %w", err)
@@ -143,13 +155,13 @@ var ErrNotFound = errors.New("resource not found")
 if config == nil {
     panic("config is nil") // Don't do this
 }
-```
+~~~
 
 ### Testing
 
 Use testify for assertions:
 
-```go
+~~~go
 func TestMyFunction(t *testing.T) {
     // Arrange
     input := "test"
@@ -186,7 +198,7 @@ func TestMyFunction_Cases(t *testing.T) {
         })
     }
 }
-```
+~~~
 
 ### Integration Tests
 
@@ -194,16 +206,19 @@ Integration tests live in `tests/integration/` and are designed to run locally w
 
 ## Project Structure
 
-```
+~~~text
 go-flight/
-├── cache/                # Multi-tier cache manager
-├── flightgroup/          # Core singleflight primitive
-├── tests/
-│   └── integration/      # Integration tests
-├── go.mod
-├── go.sum
-└── README.md
-```
+|-- actions.yaml          # Root scafctl Solution defining local and CI tasks
+|-- AGENTS.md             # Agent guide, package layout, and invariants
+|-- REVIEW.md             # Pull request code review contract
+|-- cache/                # Multi-tier cache manager
+|-- flightgroup/          # Core singleflight primitive
+|-- tests/
+|   `-- integration/      # Integration tests
+|-- go.mod
+|-- go.sum
+`-- README.md
+~~~
 
 ## Documentation
 
@@ -223,10 +238,10 @@ This project follows semantic versioning. When making breaking changes:
 
 Releases are automated via GitHub Actions on tag push:
 
-```bash
+~~~bash
 git tag v1.0.0
 git push origin v1.0.0
-```
+~~~
 
 ## Getting Help
 
@@ -238,4 +253,4 @@ git push origin v1.0.0
 
 Contributors are recognized in release notes and the GitHub contributors page.
 
-Thank you for contributing! 🎉
+Thank you for contributing!

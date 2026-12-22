@@ -92,9 +92,9 @@ Do not respond to threads yet -- all code changes must be verified first.
 
 After all fixes are applied:
 
-1. Run `go build ./...` and `go vet ./...`
-2. Run `go test ./...`
-3. Run `task lint`
+1. Run `scafctl run action build` and `go vet ./...`
+2. Run `scafctl run action test`
+3. Run `scafctl run action lint`
 4. Fix any errors introduced by the changes
 
 ### Phase 5: Respond & Resolve

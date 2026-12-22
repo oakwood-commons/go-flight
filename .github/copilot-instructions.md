@@ -1,12 +1,17 @@
 # go-flight - AI Agent Instructions
 
+<!-- copilot-review:start -->
+For pull request code review, follow the review contract in [`REVIEW.md`](../REVIEW.md) at the repo root. It is the single source of truth; do not duplicate it here.
+<!-- copilot-review:end -->
+
 ## Overview
-Go library providing a generic singleflight primitive with leader/follower execution model and a multi-tier cache manager.
+
+Go library providing a generic singleflight primitive with a leader/follower execution model and a multi-tier cache manager. See [`AGENTS.md`](../AGENTS.md) for package layout and invariants.
 
 ## Key Patterns
 
 - **Error handling**: Return errors with `fmt.Errorf("context: %w", err)`, don't panic
-- **Generics**: This library is fully generic — maintain type safety throughout
+- **Generics**: This library is fully generic -- maintain type safety throughout
 - **Concurrency**: All public APIs must be safe for concurrent use
 - **Testing**: Use testify (assert/require) with table-driven tests
 
@@ -19,16 +24,18 @@ Go library providing a generic singleflight primitive with leader/follower execu
 
 ## Build & Test Commands
 
-```bash
-# Test
-go test ./...                    # Run all tests
-
-# Linting
-task lint                        # Run Linter (uses pinned golangci-lint version)
-task lint:fix                    # Run Linter and auto-fix issues
-```
-
-The project uses `task` (go-task/task) for builds and linting. **Always use `task lint` instead of running `golangci-lint` directly** to ensure the correct pinned version is used.
+~~~bash
+scafctl run action build         # Compile all packages
+scafctl run action test          # Run tests with -race and -shuffle=on
+scafctl run action test-cover    # Run tests with atomic coverage into cover/cover.out
+scafctl run action integration   # Run cross-package integration tests
+scafctl run action format-check  # Verify gofmt -s formatting
+scafctl run action lint          # Run golangci-lint across the module
+scafctl run action lint-fix      # Run golangci-lint with auto-fix
+scafctl run action vulncheck     # Run govulncheck vulnerability scan
+scafctl run action bench         # Run benchmarks with memory allocation stats
+scafctl run action ci            # Full local CI pipeline
+~~~
 
 ## Critical Rules
 
@@ -40,18 +47,20 @@ The project uses `task` (go-task/task) for builds and linting. **Always use `tas
 
 ## Project Structure
 
-```
+~~~text
 go-flight/
-├── cache/            # Multi-tier cache manager
-├── flightgroup/      # Core singleflight primitive
-├── tests/
-│   └── integration/  # Integration tests
-├── go.mod
-└── taskfile.yaml
-```
+|-- actions.yaml       # Root scafctl Solution defining local and CI tasks
+|-- AGENTS.md          # Agent guide, package layout, and invariants
+|-- REVIEW.md          # Pull request code review contract
+|-- cache/             # Multi-tier cache manager
+|-- flightgroup/       # Core singleflight primitive
+|-- tests/
+|   `-- integration/   # Integration tests
+`-- go.mod
+~~~
 
 ## Security Scanning
 
-```bash
-task vulncheck
-```
+~~~bash
+scafctl run action vulncheck
+~~~

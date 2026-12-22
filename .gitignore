@@ -13,6 +13,7 @@
 coverage.*
 *.coverprofile
 profile.cov
+/cover/
 
 # Go workspace file
 go.work
@@ -33,14 +34,12 @@ go.work.sum
 .DS_Store
 Thumbs.db
 
-# Task runner
-/.task
+# Local caches and scafctl state
+/.scafctl/
+/.scafctl-tmp/
 .gocache/*
 .cache/*
-.tool/*
 
 # Build artifacts
-/dist
-
-
+/dist/
 /local/
