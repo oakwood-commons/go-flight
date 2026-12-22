@@ -17,7 +17,7 @@ findings, PR review comments, or test failures -- with minimal, surgical changes
 
 Read the conversation context to find what needs fixing. Sources include:
 
-- Build/vet/lint errors (run `go build ./...`, `go vet ./...`, `task lint` if not already done)
+- Build/vet/lint errors (run `scafctl run action build`, `go vet ./...`, `scafctl run action lint` if not already done)
 - Code review findings (from go-reviewer)
 - PR review comments with thread IDs (from pr-reviewer)
 - Test failures
@@ -34,21 +34,22 @@ For each issue:
 
 After all fixes are applied, run in this order:
 
-1. `go build ./...` -- must compile
+1. `scafctl run action build` -- must compile
 2. `go vet ./...` -- no warnings
-3. `task lint` -- no lint issues
-4. `go test ./...` -- all tests pass
+3. `scafctl run action lint` -- no lint issues
+4. `scafctl run action test` -- all tests pass
 
 Fix any errors introduced by the changes before proceeding.
 
 ### Phase 4: Coverage Check
 
-Run coverage on changed packages:
-```
-go test -coverprofile=cover.out ./cache/... ./flightgroup/...
-```
+Run coverage across the module:
+~~~bash
+scafctl run action test-cover
+go tool cover -func=cover/cover.out
+~~~
 
-If any changed file has patch coverage below 60%, add tests to cover the new/modified lines.
+If any changed file has patch coverage below 70%, add tests to cover the new/modified lines.
 
 ### Phase 5: Respond to PR Threads (if applicable)
 

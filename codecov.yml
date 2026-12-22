@@ -8,8 +8,8 @@ coverage:
         threshold: 1%
     patch:
       default:
-        # Require at least 50% coverage on lines changed in the PR
-        target: 50%
+        # Require at least 70% coverage on lines changed in the PR
+        target: 70%
         threshold: 5%
 
 comment:

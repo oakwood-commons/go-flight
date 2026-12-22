@@ -6,8 +6,8 @@ A generic singleflight library for Go with a leader/follower execution model and
 
 | | `x/sync/singleflight` | `go-flight` |
 |---|---|---|
-| Type safety | `interface{}` | Fully generic — no type assertions |
-| Return model | Blocks until done | Non-blocking — returns a channel you can `select` on |
+| Type safety | `interface{}` | Fully generic -- no type assertions |
+| Return model | Blocks until done | Non-blocking -- returns a channel you can `select` on |
 | Caller awareness | None | Leader/follower with caller tagging |
 | Slow callers | Wait forever | Followers bail out after a threshold and retry |
 | Error handling | All callers get the same error | Followers can optionally retry independently |
@@ -15,25 +15,25 @@ A generic singleflight library for Go with a leader/follower execution model and
 
 ## Install
 
-```bash
+~~~bash
 go get github.com/oakwood-commons/go-flight
-```
+~~~
 
-Requires Go 1.21+ (generics + `context.WithoutCancel`).
+Requires Go 1.27.5+.
 
 ---
 
 ## Packages
 
-### `flightgroup` — Low-Level Singleflight
+### `flightgroup` -- Low-Level Singleflight
 
 The core deduplication primitive. When multiple goroutines call `Do` with the same key concurrently:
 
-1. The **first caller** becomes the **leader** — it executes the function.
-2. **Subsequent callers** become **followers** — they receive a channel that delivers the leader's result.
+1. The **first caller** becomes the **leader** -- it executes the function.
+2. **Subsequent callers** become **followers** -- they receive a channel that delivers the leader's result.
 3. `Do` returns immediately with an `ExecutionOrder` that tells you your role and provides the result channel.
 
-```go
+~~~go
 g := flightgroup.NewGroup[string, int]()
 
 // Three goroutines call Do("user:42", ...) concurrently.
@@ -44,39 +44,39 @@ order := g.Do("user:42", callerID, func() (int, error) {
 
 fmt.Println(order.Leader) // true for the leader, false for followers
 
-// Non-blocking — use select to race against context, timers, etc.
+// Non-blocking -- use select to race against context, timers, etc.
 select {
 case res := <-order.Ch():
     fmt.Println(res.Value, res.Err)
 case <-ctx.Done():
     fmt.Println("timed out")
 }
-```
+~~~
 
 **Key details:**
 
 - `callerTag` is an opaque `uint64` you attach to a flight. Followers can read it via `order.LeaderTag` to know who is doing the work.
 - `Forget(key)` detaches the key so the next `Do` starts a fresh flight. The in-progress flight still delivers to its existing followers.
-- If the function panics, the panic is recovered and delivered as a `PanicErr` (with stack trace) to **all** waiters — no goroutine is left hanging.
+- If the function panics, the panic is recovered and delivered as a `PanicErr` (with stack trace) to **all** waiters -- no goroutine is left hanging.
 
 ---
 
-### `cache` — Multi-Tier Cache Manager
+### `cache` -- Multi-Tier Cache Manager
 
 A higher-level API built on `flightgroup`. It combines cache lookups, singleflight deduplication, and smart follower behavior into a single `Do` call.
 
 **How `Do` works:**
 
-```
-caller → check stores (L1 → L2 → ...) → hit? return
-                                        → miss? deduplicate via flightgroup
-                                            → leader fetches, caches result, broadcasts
-                                            → followers wait (with bailout options)
-```
+~~~text
+caller -> check stores (L1 -> L2 -> ...) -> hit? return
+                                         -> miss? deduplicate via flightgroup
+                                             -> leader fetches, caches result, broadcasts
+                                             -> followers wait (with bailout options)
+~~~
 
 #### Basic usage
 
-```go
+~~~go
 mgr := cache.NewManager[string, *User](
     cache.WithStore[string, *User]("l1", myInMemoryStore),
     cache.WithStore[string, *User]("l2", myRedisStore),
@@ -89,13 +89,13 @@ user, err := mgr.Do(ctx, "user:42", fetchUser, &cache.Hooks{
     OnSuccess:    func() { metrics.Inc("fetch_success") },
     OnFetchError: func(err error) { log.Warn("fetch failed", "err", err) },
 })
-```
+~~~
 
 #### Cache policies
 
 Your `FetchFunc` returns a `FetchResult` that tells the manager how to cache:
 
-```go
+~~~go
 func fetchUser(ctx context.Context) (cache.FetchResult[*User], error) {
     user, err := api.GetUser(ctx, 42)
     if err != nil {
@@ -107,7 +107,7 @@ func fetchUser(ctx context.Context) (cache.FetchResult[*User], error) {
         Policy: cache.CacheWithTTL,   // also: DoNotCache, CacheIndefinitely
     }, nil
 }
-```
+~~~
 
 | Policy | Behavior |
 |---|---|
@@ -119,14 +119,14 @@ func fetchUser(ctx context.Context) (cache.FetchResult[*User], error) {
 
 Plug in any backend by implementing the `Store` interface:
 
-```go
+~~~go
 type Store[K comparable, V any] interface {
     Get(ctx context.Context, key K) (V, bool)
     Set(ctx context.Context, key K, value V, ttl time.Duration)
 }
-```
+~~~
 
-`Set` receives `cache.TTLIndefinite` (`math.MaxInt64`) for indefinite storage. `Set` has no error return — implementations handle failures internally (log, metric, etc.).
+`Set` receives `cache.TTLIndefinite` (`math.MaxInt64`) for indefinite storage. `Set` has no error return -- implementations handle failures internally (log, metric, etc.).
 
 Stores are checked in registration order; the first hit wins. On write, the value is fanned out to **all** stores.
 
@@ -138,15 +138,15 @@ Stores are checked in registration order; the first hit wins. On write, the valu
 |---|---|---|
 | `WithStore(name, store)` | none | Append a cache tier. Checked in order; first hit wins. |
 | `WithSlowThreshold(d)` | 0 (disabled) | After this duration, a follower abandons the leader and retries with its own flight. |
-| `WithExpiryThreshold(d)` | 0 (cache all) | `CacheWithTTL` results with TTL ≤ this threshold are not cached. |
+| `WithExpiryThreshold(d)` | 0 (cache all) | `CacheWithTTL` results with TTL <= this threshold are not cached. |
 | `WithRetryFollowerOnError(b)` | `false` | When `true`, followers retry independently if the leader's fetch errors. When `false`, the leader's error is returned directly. |
-| `WithRequestIDExtractor(fn)` | returns 0 | Extract a caller ID from context. Callers with the same non-zero ID co-own the flight — they skip follower retry/bailout logic and wait directly on the leader's channel. Useful when the same logical request crosses middleware layers. |
+| `WithRequestIDExtractor(fn)` | returns 0 | Extract a caller ID from context. Callers with the same non-zero ID co-own the flight -- they skip follower retry/bailout logic and wait directly on the leader's channel. Useful when the same logical request crosses middleware layers. |
 
 ## Direct access
 
 You can also bypass deduplication and work with the stores directly:
 
-```go
+~~~go
 // Read from stores (first hit wins)
 result := mgr.Get(ctx, "user:42")
 if result.OK {
@@ -155,7 +155,22 @@ if result.OK {
 
 // Write to all stores
 mgr.Set(ctx, "user:42", user, 10*time.Minute)
-```
+~~~
+
+## Development
+
+Repository tasks are defined in [actions.yaml](actions.yaml) and executed with [scafctl](https://github.com/oakwood-commons/scafctl):
+
+~~~bash
+scafctl run action test          # Run tests with race detection
+scafctl run action test-cover    # Run tests with atomic coverage into cover/cover.out
+scafctl run action format-check  # Verify gofmt -s formatting
+scafctl run action lint          # Run golangci-lint
+scafctl run action bench         # Run benchmarks
+scafctl run action ci            # Full local CI pipeline
+~~~
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## License
 

@@ -7,26 +7,21 @@ Run integration tests to verify changes work across package boundaries.
 ## Steps
 
 1. Identify what changed -- use `git diff --name-only` to find modified packages.
-2. Run the full test suite:
-   ```
-   go test ./...
-   ```
+2. Run the full test suite (includes `-race` and `-shuffle=on`):
+   ~~~bash
+   scafctl run action test
+   ~~~
 3. Run integration tests specifically:
-   ```
-   go test -v ./tests/integration/...
-   ```
-4. Run with race detector to catch concurrency issues:
-   ```
-   go test -race ./...
-   ```
-5. For changes to flightgroup:
-   - Verify cache package still works (it depends on flightgroup)
-   - Run benchmarks to check for performance regressions: `go test -bench=. ./flightgroup/...`
-6. For changes to cache:
-   - Verify Store interface contract is maintained
-   - Run benchmarks: `go test -bench=. ./cache/...`
-7. Report results as a table: package, result (pass/fail), and any issues found.
-8. If a test reveals a bug, fix the code and re-test.
+   ~~~bash
+   scafctl run action integration
+   ~~~
+4. Run benchmarks to check for performance regressions when `flightgroup` or `cache` changed:
+   ~~~bash
+   scafctl run action bench
+   ~~~
+5. For changes to `cache`, verify the `Store` interface contract is maintained.
+6. Report results as a table: package, result (pass/fail), and any issues found.
+7. If a test reveals a bug, fix the code and re-test.
 
 ## Key things to watch for
 

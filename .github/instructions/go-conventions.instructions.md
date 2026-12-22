@@ -7,7 +7,7 @@ applyTo: "**/*.go"
 ## Error Handling
 - Always wrap errors with context: `fmt.Errorf("operation failed: %w", err)`
 - Use sentinel errors for expected conditions: `var ErrNotFound = errors.New("not found")`
-- Never panic in library code — return errors instead
+- Never panic in library code -- return errors instead
 
 ## Naming
 - Use short, descriptive variable names (Go convention)
